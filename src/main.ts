@@ -29,7 +29,7 @@ interface ViewportBounds {
 
 // Scene, camera, and post-processing.
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x87ceeb);
+scene.background = new THREE.Color(config.theme.background);
 
 const ambientLight = new THREE.AmbientLight(0xffffff, 1.2);
 scene.add(ambientLight);

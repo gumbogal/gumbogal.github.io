@@ -1,4 +1,10 @@
 export const config = {
+  theme: {
+    background: 0x080d0a,
+    accent: 0x20c96b,
+    highlight: 0x8affb4,
+    text: 0xb8c9be,
+  },
   // Small decorative bubbles behind the larger project bubbles.
   backgroundBubbles: {
     count: 200, // Number of background bubbles to generate.
@@ -37,12 +43,12 @@ export const config = {
       initialPadding: 0.1, // Distance to the edge how close background bubbles can spawn.
     },
     material: {
-      fillOpacity: 0.6, // Opacity of the fill material for the background bubbles.
-      outlineOpacity: 0.22, // Opacity of the outline material for the background bubbles.
+      fillOpacity: 0.25, // Opacity of the fill material for the background bubbles.
+      outlineOpacity: 0.12, // Opacity of the outline material for the background bubbles.
     },
     colors: {
-      fill: 0x7197d1, // Fill color of the background bubbles.
-      outline: 0x9bcfff, // Outline color of the background bubbles.
+      fill: 0x102819,
+      outline: 0x286b43,
     },
   },
 
@@ -69,10 +75,10 @@ export const config = {
       waveSpeed: 2.0, // How quickly ripples travel.
       wavePhaseOffset: 1.2, // Gives bubbles different ripple timing.
     },
-    colors: [0x8ecae6, 0xffafcc, 0xcdb4db, 0xb7e4c7, 0xffd6a5], // Random fill color for each bubble.
+    colors: [0x20c96b, 0x168f50, 0x36b878, 0x8affb4, 0x0d6338],
     material: {
-      fillOpacity: 0.3, // Opacity of the fill material for the project bubbles.
-      outlineOpacity: 0.5, // Opacity of the outline material for the project bubbles.
+      fillOpacity: 0.65, // Opacity of the fill material for the project bubbles.
+      outlineOpacity: 0.8, // Opacity of the outline material for the project bubbles.
     },
     glow: {
       opacity: 0.08, // Opacity of the glow around the project bubbles.
