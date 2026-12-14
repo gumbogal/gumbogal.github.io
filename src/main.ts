@@ -59,7 +59,7 @@ const roomEnvironment = new RoomEnvironment();
 const pmremGenerator = new THREE.PMREMGenerator(renderer);
 
 scene.environment = pmremGenerator.fromScene(roomEnvironment).texture;
-scene.environmentIntensity = 1.0;
+scene.environmentIntensity = 0.7;
 
 roomEnvironment.dispose();
 pmremGenerator.dispose();
@@ -82,6 +82,8 @@ const projectBubbleMaterial = new THREE.MeshPhysicalMaterial({
   metalness: 0,
   clearcoat: 1.0,
   clearcoatRoughness: 0.08,
+  transmission: 0.35,
+  thickness: 0.5,
   side: THREE.DoubleSide,
 });
 

@@ -9,3 +9,31 @@ body {
   /* The scene fills the window, so the page itself should not scroll. */
   overflow: hidden;
 }
+
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+
+  background:
+    radial-gradient(
+      ellipse at center,
+      transparent 35%,
+      rgba(32, 201, 107, 0.08) 75%,
+      rgba(32, 201, 107, 0.3) 100%
+    );
+
+  animation: breathe 6s ease-in-out infinite alternate;
+}
+
+@keyframes breathe {
+  from {
+    opacity: 0.7;
+  }
+
+  to {
+    opacity: 1;
+  }
+}

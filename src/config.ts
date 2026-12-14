@@ -75,7 +75,7 @@ export const config = {
       waveSpeed: 2.0, // How quickly ripples travel.
       wavePhaseOffset: 1.2, // Gives bubbles different ripple timing.
     },
-    colors: [0x20c96b, 0x168f50, 0x36b878, 0x8affb4, 0x0d6338],
+    colors: [0x8affb4],
     material: {
       fillOpacity: 0.65, // Opacity of the fill material for the project bubbles.
       outlineOpacity: 0.8, // Opacity of the outline material for the project bubbles.
