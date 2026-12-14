@@ -6,6 +6,8 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { SoftBodyBubble } from "./bubbles/SoftBodyBubble";
 import { config } from "./config";
+import { ProjectBubbleManager } from "./Projects/ProjectBubbleManager";
+import { projects } from "./Projects/projectData";
 
 /** Movement, depth, and temporary collision effects for one background bubble. */
 interface BackgroundBubbleState {
@@ -83,29 +85,18 @@ const projectBubbleMaterial = new THREE.MeshPhysicalMaterial({
   side: THREE.DoubleSide,
 });
 
-// Foreground bubbles use SoftBodyBubble for movement and physics.
-const projectBubbles: SoftBodyBubble[] = [];
+const projectBubbleManager = new ProjectBubbleManager(
+  scene,
+  projectBubbleMaterial,
+);
 
-const projectBubbleHomePositions = [
-  new THREE.Vector3(-3.5, 1.8, 0),
-  new THREE.Vector3(0, 2.0, 0),
-  new THREE.Vector3(3.5, 2.2, 0),
-  new THREE.Vector3(-2.0, -2.2, 0),
-  new THREE.Vector3(2.0, -2.2, 0),
-];
+// Keep the existing projectBubbles reference being used by the physics functions.
+const projectBubbles = projectBubbleManager.bubbles;
 
-for (let index = 0; index < config.projectBubbles.count; index++) {
-  const bubble = new SoftBodyBubble(projectBubbleMaterial);
-
-  // Spawn directly at the bubble's preferred position.
-  bubble.mesh.position.copy(projectBubbleHomePositions[index]);
-
-  // Start without any inherited movement.
-  bubble.velocity.set(0, 0, 0);
-
-  projectBubbles.push(bubble);
-  scene.add(bubble.mesh);
-}
+// Create a bubble for every project.
+projects.forEach((project) => {
+  projectBubbleManager.addProject(project);
+});
 
 const backgroundBubbleStates: BackgroundBubbleState[] = [];
 
@@ -260,7 +251,7 @@ function updateProjectBubbles(deltaTime: number, time: number): void {
 
   for (let i = 0; i < projectBubbles.length; i++) {
     const bubble = projectBubbles[i];
-    const homePosition = projectBubbleHomePositions[i];
+    const homePosition = projectBubbleManager.getHomePosition(i);
 
     // Find the direction from the bubble towards its home position.
     const homeDirection = homePosition.clone().sub(bubble.mesh.position);
