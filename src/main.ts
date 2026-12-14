@@ -86,8 +86,22 @@ const projectBubbleMaterial = new THREE.MeshPhysicalMaterial({
 // Foreground bubbles use SoftBodyBubble for movement and physics.
 const projectBubbles: SoftBodyBubble[] = [];
 
+const projectBubbleHomePositions = [
+  new THREE.Vector3(-3.5, 1.8, 0),
+  new THREE.Vector3(0, 2.0, 0),
+  new THREE.Vector3(3.5, 2.2, 0),
+  new THREE.Vector3(-2.0, -2.2, 0),
+  new THREE.Vector3(2.0, -2.2, 0),
+];
+
 for (let index = 0; index < config.projectBubbles.count; index++) {
   const bubble = new SoftBodyBubble(projectBubbleMaterial);
+
+  // Spawn directly at the bubble's preferred position.
+  bubble.mesh.position.copy(projectBubbleHomePositions[index]);
+
+  // Start without any inherited movement.
+  bubble.velocity.set(0, 0, 0);
 
   projectBubbles.push(bubble);
   scene.add(bubble.mesh);
@@ -242,8 +256,22 @@ for (let index = 0; index < config.backgroundBubbles.count; index++) {
 
 // Advance foreground bubbles.
 function updateProjectBubbles(deltaTime: number, time: number): void {
-  // Each foreground bubble advances its own movement and surface physics.
-  for (const bubble of projectBubbles) {
+  const frameScale = Math.min(deltaTime, 0.05) * 60;
+
+  for (let i = 0; i < projectBubbles.length; i++) {
+    const bubble = projectBubbles[i];
+    const homePosition = projectBubbleHomePositions[i];
+
+    // Find the direction from the bubble towards its home position.
+    const homeDirection = homePosition.clone().sub(bubble.mesh.position);
+
+    // Gently accelerate the bubble towards home.
+    bubble.velocity.addScaledVector(homeDirection, 0.0008 * frameScale);
+
+    // Apply a little extra damping to discourage excessive drifting.
+    bubble.velocity.multiplyScalar(0.995);
+
+    // Run the existing movement and physics.
     bubble.update(deltaTime, time);
   }
 }
@@ -270,10 +298,16 @@ function guideProjectBubblesAwayFromEdges(
   for (const bubble of projectBubbles) {
     const position = bubble.mesh.position;
 
-    const rightExtent = bubble.getSurfaceExtent(new THREE.Vector3(1, 0, 0));
-    const leftExtent = bubble.getSurfaceExtent(new THREE.Vector3(-1, 0, 0));
-    const topExtent = bubble.getSurfaceExtent(new THREE.Vector3(0, 1, 0));
-    const bottomExtent = bubble.getSurfaceExtent(new THREE.Vector3(0, -1));
+    const safetyMargin = 0.5;
+
+    const rightExtent =
+      bubble.getSurfaceExtent(new THREE.Vector3(1, 0, 0)) + safetyMargin;
+    const leftExtent =
+      bubble.getSurfaceExtent(new THREE.Vector3(-1, 0, 0)) + safetyMargin;
+    const topExtent =
+      bubble.getSurfaceExtent(new THREE.Vector3(0, 1, 0)) + safetyMargin;
+    const bottomExtent =
+      bubble.getSurfaceExtent(new THREE.Vector3(0, -1)) + safetyMargin;
 
     const rightDistance = bounds.x - (position.x + rightExtent);
     const leftDistance = bounds.x + (position.x - leftExtent);
@@ -378,9 +412,6 @@ function resolveProjectBubbleCollisions(): void {
 // Keep foreground bubbles inside the viewport without repeatedly reversing
 // bubbles that are already travelling away from a boundary.
 function constrainProjectBubblesToViewport(bounds: ViewportBounds): void {
-  // Use a soft bounce so bubbles stay visible without sticking to the edges.
-  const boundaryRestitution = 0.3;
-
   for (const bubble of projectBubbles) {
     const rightExtent = bubble.getSurfaceExtent(new THREE.Vector3(1, 0, 0));
     const leftExtent = bubble.getSurfaceExtent(new THREE.Vector3(-1, 0, 0));
@@ -389,36 +420,33 @@ function constrainProjectBubblesToViewport(bounds: ViewportBounds): void {
 
     const position = bubble.mesh.position;
 
-    if (position.x + rightExtent > bounds.x) {
-      position.x = bounds.x - rightExtent;
+    // Keep the entire bubble inside the horizontal boundaries.
+    const maxX = bounds.x - rightExtent;
+    const minX = -bounds.x + leftExtent;
 
-      if (bubble.velocity.x > 0) {
-        bubble.velocity.x *= -boundaryRestitution;
-      }
+    position.x = THREE.MathUtils.clamp(position.x, minX, maxX);
+
+    // Remove velocity that would push the bubble outside.
+    if (position.x >= maxX && bubble.velocity.x > 0) {
+      bubble.velocity.x = 0;
     }
 
-    if (position.x - leftExtent < -bounds.x) {
-      position.x = -bounds.x + leftExtent;
-
-      if (bubble.velocity.x < 0) {
-        bubble.velocity.x *= -boundaryRestitution;
-      }
+    if (position.x <= minX && bubble.velocity.x < 0) {
+      bubble.velocity.x = 0;
     }
 
-    if (position.y + topExtent > bounds.y) {
-      position.y = bounds.y - topExtent;
+    // Keep the entire bubble inside the vertical boundaries.
+    const maxY = bounds.y - topExtent;
+    const minY = -bounds.y + bottomExtent;
 
-      if (bubble.velocity.y > 0) {
-        bubble.velocity.y *= -boundaryRestitution;
-      }
+    position.y = THREE.MathUtils.clamp(position.y, minY, maxY);
+
+    if (position.y >= maxY && bubble.velocity.y > 0) {
+      bubble.velocity.y = 0;
     }
 
-    if (position.y - bottomExtent < -bounds.y) {
-      position.y = -bounds.y + bottomExtent;
-
-      if (bubble.velocity.y < 0) {
-        bubble.velocity.y *= -boundaryRestitution;
-      }
+    if (position.y <= minY && bubble.velocity.y < 0) {
+      bubble.velocity.y = 0;
     }
   }
 }

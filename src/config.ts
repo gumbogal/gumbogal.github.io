@@ -57,8 +57,8 @@ export const config = {
       randomForceY: 0.0005, // Random force applied to the project bubbles' Y axis for gentle movement.
     },
     appearance: {
-      sizeMin: 0.6, // Minimum size of the project bubbles.
-      sizeMax: 1.2, // Maximum size of the project bubbles.
+      sizeMin: 0.9, // Minimum size of the project bubbles.
+      sizeMax: 1.5, // Maximum size of the project bubbles.
 
       pulseAmplitude: 0.009, // How much the bubble gently grows and shrinks.
       pulseFrequency: 5 + Math.random() * 5.2, // How quickly it pulses.
