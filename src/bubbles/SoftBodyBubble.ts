@@ -28,10 +28,25 @@ const IMPACT_RECOVERY_RATE = 0.45;
 const IMPACT_RESPONSE_RATE = 3.5;
 const IMPACT_DIRECTION_RATE = 3;
 
+interface SoftBodyBubbleOptions {
+  visualOnly?: boolean;
+  meshDetail?: number;
+  sizeMin?: number;
+  sizeMax?: number;
+  color?: number;
+  speedMin?: number;
+  speedMax?: number;
+  externalMovement?: boolean;
+  opacity?: number;
+}
+
 export class SoftBodyBubble {
   mesh: THREE.Group;
   velocity: THREE.Vector3;
 
+  private fillMaterial!: THREE.MeshPhysicalMaterial;
+  private externalMovement: boolean;
+  private visualOnly: boolean;
   private baseScale: number;
   private surfaceMesh;
   private bubbleState;
@@ -57,16 +72,29 @@ export class SoftBodyBubble {
 
   private shaderUniforms: { uTime: THREE.IUniform<number> } | null = null;
 
-  constructor(material: THREE.MeshPhysicalMaterial) {
+  private wavePhase = Math.random() * Math.PI * 2;
+
+  constructor(
+    material: THREE.MeshPhysicalMaterial,
+    options: SoftBodyBubbleOptions = {},
+  ) {
+    this.externalMovement = options.externalMovement ?? false;
+    this.visualOnly = options.visualOnly ?? false;
     this.mesh = new THREE.Group();
 
     // Create an independent deformable surface for this bubble.
-    this.surfaceMesh = createSurfaceMesh(config.projectBubbles.meshDetail);
+    const meshDetail = options.meshDetail ?? config.projectBubbles.meshDetail;
+    this.surfaceMesh = createSurfaceMesh(meshDetail);
     this.smoothedPositions = this.surfaceMesh.positions.slice();
     this.visualPositions = this.surfaceMesh.positions.slice();
-    this.bubbleState = createBubbleState(this.surfaceMesh);
-    this.edgeConstraints = createEdgeConstraints(this.surfaceMesh);
-    this.volumeConstraint = createVolumeConstraint(this.bubbleState.restVolume);
+
+    if (!this.visualOnly) {
+      this.bubbleState = createBubbleState(this.surfaceMesh);
+      this.edgeConstraints = createEdgeConstraints(this.surfaceMesh);
+      this.volumeConstraint = createVolumeConstraint(
+        this.bubbleState.restVolume,
+      );
+    }
 
     // Create geometry whose vertex positions can be updated by the physics.
     this.geometry = new THREE.BufferGeometry();
@@ -80,6 +108,15 @@ export class SoftBodyBubble {
 
     // Create the bubble's fill material.
     const fillMaterial = material.clone();
+    this.fillMaterial = fillMaterial;
+
+    if (options.opacity !== undefined) {
+      fillMaterial.opacity = options.opacity;
+    }
+
+    if (this.visualOnly) {
+      fillMaterial.depthWrite = false;
+    }
 
     fillMaterial.side = THREE.DoubleSide;
 
@@ -229,31 +266,35 @@ export class SoftBodyBubble {
 
     // Assign a random configured colour.
     const colors = config.projectBubbles.colors;
-    const color = colors[Math.floor(Math.random() * colors.length)];
+    const color =
+      options.color ?? colors[Math.floor(Math.random() * colors.length)];
     (fill.material as THREE.MeshPhysicalMaterial).color.setHex(color);
 
     // Assign a random configured size.
-    this.baseScale =
-      config.projectBubbles.appearance.sizeMin +
-      Math.random() *
-        (config.projectBubbles.appearance.sizeMax -
-          config.projectBubbles.appearance.sizeMin);
-
+    const sizeMin = options.sizeMin ?? config.projectBubbles.appearance.sizeMin;
+    const sizeMax = options.sizeMax ?? config.projectBubbles.appearance.sizeMax;
+    this.baseScale = sizeMin + Math.random() * (sizeMax - sizeMin);
     this.mesh.scale.setScalar(this.baseScale);
 
-    this.pulsePhase = Math.random() * Math.PI * 2;
-    this.pulseFrequency = config.projectBubbles.appearance.pulseFrequency;
+    const appearance = this.visualOnly
+      ? config.backgroundBubbles.appearance
+      : config.projectBubbles.appearance;
+
+    this.pulsePhase = Math.random() * Math.PI * 2 + appearance.pulsePhaseOffset;
+    this.pulseFrequency = appearance.pulseFrequency;
 
     // Start at a random position.
-    this.mesh.position.set(Math.random() * 6 - 3, Math.random() * 4 - 2, 0);
+    if (!this.externalMovement) {
+      this.mesh.position.set(Math.random() * 6 - 3, Math.random() * 4 - 2, 0);
+    }
 
     // Give the bubble a random movement direction and speed.
     const angle = Math.random() * Math.PI * 2;
-    const speed =
-      config.projectBubbles.movement.speedMin +
-      Math.random() *
-        (config.projectBubbles.movement.speedMax -
-          config.projectBubbles.movement.speedMin);
+    const speedMin =
+      options.speedMin ?? config.projectBubbles.movement.speedMin;
+    const speedMax =
+      options.speedMin ?? config.projectBubbles.movement.speedMax;
+    const speed = speedMin + Math.random() * (speedMax - speedMin);
 
     this.velocity = new THREE.Vector3(
       Math.cos(angle) * speed,
@@ -266,8 +307,14 @@ export class SoftBodyBubble {
     return this.baseScale * 0.95;
   }
 
+  setOpacity(opacity: number): void {
+    this.fillMaterial.opacity = THREE.MathUtils.clamp(opacity, 0, 1);
+  }
+
   private updatePulse(time: number): void {
-    const appearance = config.projectBubbles.appearance;
+    const appearance = this.visualOnly
+      ? config.backgroundBubbles.appearance
+      : config.projectBubbles.appearance;
 
     const pulse =
       1 +
@@ -278,12 +325,14 @@ export class SoftBodyBubble {
   }
 
   private updateSurfaceWaves(time: number): void {
-    const appearance = config.projectBubbles.appearance;
+    const appearance = this.visualOnly
+      ? config.backgroundBubbles.appearance
+      : config.projectBubbles.appearance;
 
     const amplitude = appearance.waveAmplitude;
     const frequency = appearance.waveFrequency;
     const speed = appearance.waveSpeed;
-    const phaseOffset = appearance.wavePhaseOffset;
+    const phaseOffset = appearance.wavePhaseOffset + this.wavePhase;
 
     // Compress along the collision direction and spread out sideways.
     const squashScale = 1 - this.impactStrength;
@@ -408,10 +457,7 @@ export class SoftBodyBubble {
    * Pushes a small patch inward where another bubble is pressing against it.
    * The direction points from this bubble toward the other one.
    */
-  applyContactDeformation(
-    direction: THREE.Vector2,
-    penetration: number,
-  ): void {
+  applyContactDeformation(direction: THREE.Vector2, penetration: number): void {
     if (penetration <= 0) return;
 
     const localDirection = new THREE.Vector3(
@@ -428,10 +474,8 @@ export class SoftBodyBubble {
     const positions = this.surfaceMesh.positions;
 
     // Limit the dent so a deep overlap cannot squash the whole bubble.
-    const indentation = Math.min(
-      penetration * 0.35,
-      this.baseScale * 0.12,
-    ) / this.mesh.scale.x;
+    const indentation =
+      Math.min(penetration * 0.35, this.baseScale * 0.12) / this.mesh.scale.x;
 
     for (let i = 0; i < positions.length; i += 3) {
       const x = positions[i];
@@ -442,9 +486,7 @@ export class SoftBodyBubble {
       if (length < 1e-8) continue;
 
       const alignment =
-        (x * localDirection.x +
-          y * localDirection.y +
-          z * localDirection.z) /
+        (x * localDirection.x + y * localDirection.y + z * localDirection.z) /
         length;
 
       if (alignment <= 0.45) continue;
@@ -464,16 +506,9 @@ export class SoftBodyBubble {
    * The direction points from this bubble toward the one it hit.
    */
   applyImpact(direction: THREE.Vector2, strength: number): void {
-    const localDirection = new THREE.Vector3(
-      direction.x,
-      direction.y,
-      0,
-    )
+    const localDirection = new THREE.Vector3(direction.x, direction.y, 0)
       .normalize()
-      .applyAxisAngle(
-        new THREE.Vector3(0, 0, 1),
-        -this.mesh.rotation.z,
-      );
+      .applyAxisAngle(new THREE.Vector3(0, 0, 1), -this.mesh.rotation.z);
 
     if (strength >= this.impactTarget) {
       this.impactOrientationTarget.setFromUnitVectors(
@@ -503,9 +538,7 @@ export class SoftBodyBubble {
       this.impactOrientationTarget,
       1 - Math.exp(-IMPACT_DIRECTION_RATE * elapsed),
     );
-    this.impactDirection
-      .set(1, 0, 0)
-      .applyQuaternion(this.impactOrientation);
+    this.impactDirection.set(1, 0, 0).applyQuaternion(this.impactOrientation);
 
     this.updatePulse(time);
 
@@ -514,33 +547,40 @@ export class SoftBodyBubble {
     }
 
     // Scale movement by frame length so it stays similar at different frame rates.
-    const frameScale = Math.min(deltaTime, 0.05) * 60;
+    if (!this.externalMovement) {
+      const frameScale = Math.min(deltaTime, 0.05) * 60;
 
-    const movement = config.projectBubbles.movement;
+      const movement = config.projectBubbles.movement;
 
-    this.velocity.x +=
-      (Math.random() - 0.5) * movement.randomForceX * frameScale;
+      this.velocity.x +=
+        (Math.random() - 0.5) * movement.randomForceX * frameScale;
 
-    this.velocity.y +=
-      (Math.random() - 0.5) * movement.randomForceY * frameScale;
+      this.velocity.y +=
+        (Math.random() - 0.5) * movement.randomForceY * frameScale;
 
-    this.velocity.clampLength(0, movement.maxSpeed);
+      this.velocity.clampLength(0, movement.maxSpeed);
 
-    this.mesh.position.addScaledVector(this.velocity, frameScale);
+      this.mesh.position.addScaledVector(this.velocity, frameScale);
+    }
 
-    this.accumulatedTime += Math.min(deltaTime, 0.05);
+    if (!this.visualOnly) {
+      this.accumulatedTime += Math.min(deltaTime, 0.05);
 
-    while (this.accumulatedTime >= FIXED_TIME_STEP) {
-      this.updatePhysics();
-      this.accumulatedTime -= FIXED_TIME_STEP;
+      while (this.accumulatedTime >= FIXED_TIME_STEP) {
+        this.updatePhysics();
+        this.accumulatedTime -= FIXED_TIME_STEP;
+      }
     }
 
     this.updateSurfaceWaves(time);
   }
 
   private updatePhysics(): void {
+    if (!this.bubbleState || !this.edgeConstraints || !this.volumeConstraint)
+      return;
+
     const positions = this.surfaceMesh.positions;
-    const velocities = this.bubbleState.velocities;
+    const velocities = this.bubbleState?.velocities;
 
     const previousPositions = positions.slice();
 

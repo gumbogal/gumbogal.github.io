@@ -1,7 +1,7 @@
 export const config = {
   // Small decorative bubbles behind the larger project bubbles.
   backgroundBubbles: {
-    count: 400, // Number of background bubbles to generate.
+    count: 200, // Number of background bubbles to generate.
     movement: {
       speedMin: 0.001, // Slowest sideways movement.
       speedMax: 0.006, // Fastest sideways movement.
@@ -23,8 +23,15 @@ export const config = {
       pulseFrequency: 5 + Math.random() * 5.2, // Frequency of the pulsing effect for the background bubbles.
       pulsePhaseOffset: 1.2, // Offsets each bubble's pulse so they do not move in sync.
 
-      depthMin: -2, // Minimum depth (z-position) of the background bubbles.
-      depthMax: -2, // Maximum depth (z-position) of the background bubbles.
+      meshDetail: 3,
+
+      waveAmplitude: 0.055,
+      waveFrequency: 5.0,
+      waveSpeed: 2.0,
+      wavePhaseOffset: 1.2,
+
+      depthMin: -3, // Minimum depth (z-position) of the background bubbles.
+      depthMax: -1, // Maximum depth (z-position) of the background bubbles.
 
       spawnPadding: 1, // Distance outside the visible area background bubbles can spawn.
       initialPadding: 0.1, // Distance to the edge how close background bubbles can spawn.
@@ -57,7 +64,7 @@ export const config = {
       pulseFrequency: 5 + Math.random() * 5.2, // How quickly it pulses.
       pulsePhaseOffset: 1.2, // Varies when each bubble reaches its largest size.
 
-      waveAmplitude: 0.055, // Strength of the slow ripples across the surface.
+      waveAmplitude: 0.1, // Strength of the slow ripples across the surface.
       waveFrequency: 5.0, // Spacing between ripples.
       waveSpeed: 2.0, // How quickly ripples travel.
       wavePhaseOffset: 1.2, // Gives bubbles different ripple timing.

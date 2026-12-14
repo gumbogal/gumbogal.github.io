@@ -9,24 +9,14 @@ import { config } from "./config";
 
 /** Movement, depth, and temporary collision effects for one background bubble. */
 interface BackgroundBubbleState {
-  mesh: THREE.Group;
-  /** Sideways direction and speed. */
+  bubble: SoftBodyBubble;
   velocity: THREE.Vector2;
-  baseSize: number;
   drift: number;
-  /** Values that move the bubble smoothly along its optional depth path. */
   depthPhase: number;
   depthSpeed: number;
   depthProgress: number;
   depthDirection: 1 | -1;
   travelsInDepth: boolean;
-  /** The graphics-card effect uses these values to draw a dent on impact. */
-  impactPosition: THREE.Vector3;
-  impactStrength: number;
-  shaderUniforms: ReturnType<typeof createBackgroundBubbleShaderUniforms>;
-  shaderImpact: number;
-  shaderImpactTarget: number;
-  contactCompression: number;
 }
 
 /** Half-width and half-height of the visible world, measured from its center. */
@@ -82,9 +72,6 @@ composer.addPass(
   }),
 );
 
-// Shared sphere geometry and foreground bubble materials.
-const geometry = new THREE.SphereGeometry(1, 32, 32);
-
 const projectBubbleMaterial = new THREE.MeshPhysicalMaterial({
   color: 0xffffff,
   transparent: true,
@@ -104,86 +91,6 @@ for (let index = 0; index < config.projectBubbles.count; index++) {
 
   projectBubbles.push(bubble);
   scene.add(bubble.mesh);
-}
-
-// Background bubbles share materials, while their motion data stays together.
-const backgroundFillMaterial = new THREE.MeshBasicMaterial({
-  color: config.backgroundBubbles.colors.fill,
-  transparent: true,
-  opacity: config.backgroundBubbles.material.fillOpacity,
-  depthWrite: false,
-});
-
-const backgroundOutlineMaterial = new THREE.MeshBasicMaterial({
-  color: config.backgroundBubbles.colors.outline,
-  transparent: true,
-  opacity: config.backgroundBubbles.material.outlineOpacity,
-  wireframe: true,
-  depthWrite: false,
-});
-
-function createBackgroundBubbleShaderUniforms() {
-  // Shared between the fill and outline so both surfaces deform together.
-  return {
-    uTime: { value: 0 },
-    uImpactPosition: {
-      value: new THREE.Vector3(0, 0, 1),
-    },
-    uImpactStrength: { value: 0 },
-  };
-}
-
-function addBackgroundBubbleDeformation(
-  material: THREE.MeshBasicMaterial,
-  uniforms: ReturnType<typeof createBackgroundBubbleShaderUniforms>,
-): void {
-  // These simple ripples and dents run on the graphics card, avoiding the
-  // heavier vertex-by-vertex physics used for the larger foreground bubbles.
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.uTime = uniforms.uTime;
-    shader.uniforms.uImpactPosition = uniforms.uImpactPosition;
-    shader.uniforms.uImpactStrength = uniforms.uImpactStrength;
-
-    shader.vertexShader = shader.vertexShader.replace(
-      "#include <common>",
-      `
-        #include <common>
-        uniform float uTime;
-        uniform vec3 uImpactPosition;
-        uniform float uImpactStrength;
-      `,
-    );
-
-    shader.vertexShader = shader.vertexShader.replace(
-      "#include <begin_vertex>",
-      `
-        #include <begin_vertex>
-
-        float waveA = sin(position.x * 4.0 + uTime * 1.5);
-        float waveB = sin(position.y * 3.0 - uTime * 1.2);
-        float waveC = sin(position.z * 5.0 + uTime * 0.8);
-
-        float displacement = (waveA * waveB + waveC * 0.35) * 0.12;
-
-        transformed += normal * displacement;
-
-        float impactDot = dot(
-          normalize(position),
-          normalize(uImpactPosition)
-        );
-
-        // Make the dent strongest near the hit point and fade it across the surface.
-        float impactFalloff = exp(-max(1.0 - impactDot, 0.0) * 2.0);
-
-        float impactDent = -uImpactStrength * impactFalloff * 0.8;
-        float impactBulge = uImpactStrength * impactFalloff * 0.3;
-
-        transformed += normal * (impactDent + impactBulge);
-      `,
-    );
-  };
-
-  material.customProgramCacheKey = () => "background-bubble-deformation-v1";
 }
 
 const backgroundBubbleStates: BackgroundBubbleState[] = [];
@@ -218,37 +125,48 @@ function placeBackgroundBubble(mesh: THREE.Group): void {
 }
 
 // Respawn a bubble just outside a random edge and point it back into view.
-function spawnBackgroundBubble(mesh: THREE.Group): THREE.Vector2 {
+function spawnBackgroundBubble(bubble: SoftBodyBubble): THREE.Vector2 {
   const { spawnPadding } = config.backgroundBubbles.appearance;
 
-  const bounds = getViewportBounds(mesh.position.z);
+  const bounds = getViewportBounds(bubble.mesh.position.z);
   const edge = Math.floor(Math.random() * 4);
   const x = (Math.random() * 2 - 1) * bounds.x;
   const y = (Math.random() * 2 - 1) * bounds.y;
 
   if (edge === 0) {
-    mesh.position.set(-bounds.x - spawnPadding, y, mesh.position.z);
+    bubble.mesh.position.set(
+      -bounds.x - spawnPadding,
+      y,
+      bubble.mesh.position.z,
+    );
     return new THREE.Vector2(1, (Math.random() - 0.5) * 0.8).normalize();
   }
 
   if (edge === 1) {
-    mesh.position.set(bounds.x + spawnPadding, y, mesh.position.z);
+    bubble.mesh.position.set(
+      bounds.x + spawnPadding,
+      y,
+      bubble.mesh.position.z,
+    );
     return new THREE.Vector2(-1, (Math.random() - 0.5) * 0.8).normalize();
   }
 
   if (edge === 2) {
-    mesh.position.set(x, -bounds.y - spawnPadding, mesh.position.z);
+    bubble.mesh.position.set(
+      x,
+      -bounds.y - spawnPadding,
+      bubble.mesh.position.z,
+    );
     return new THREE.Vector2((Math.random() - 0.5) * 0.8, 1).normalize();
   }
 
-  mesh.position.set(x, bounds.y + spawnPadding, mesh.position.z);
+  bubble.mesh.position.set(x, bounds.y + spawnPadding, bubble.mesh.position.z);
   return new THREE.Vector2((Math.random() - 0.5) * 0.8, -1).normalize();
 }
 
 // Build the background bubbles once; each frame only updates their positions.
 for (let index = 0; index < config.backgroundBubbles.count; index++) {
-  const mesh = new THREE.Group();
-  const { sizeMin, sizeMax, depthTravelChance } =
+  const { sizeMin, sizeMax, depthTravelChance, meshDetail } =
     config.backgroundBubbles.appearance;
 
   const {
@@ -260,7 +178,6 @@ for (let index = 0; index < config.backgroundBubbles.count; index++) {
     depthSpeedMax,
   } = config.backgroundBubbles.movement;
 
-  const baseSize = sizeMin + Math.random() * (sizeMax - sizeMin);
   const drift = driftMin + Math.random() * (driftMax - driftMin);
 
   const direction = new THREE.Vector2(
@@ -270,21 +187,17 @@ for (let index = 0; index < config.backgroundBubbles.count; index++) {
 
   const speed = speedMin + Math.random() * (speedMax - speedMin);
 
-  const fillMaterial = backgroundFillMaterial.clone();
-  const outlineMaterial = backgroundOutlineMaterial.clone();
-
-  const shaderUniforms = createBackgroundBubbleShaderUniforms();
-
-  addBackgroundBubbleDeformation(fillMaterial, shaderUniforms);
-  addBackgroundBubbleDeformation(outlineMaterial, shaderUniforms);
-
-  // TODO: Potentially update with backgroundBubbleGeometry.
-  mesh.add(
-    new THREE.Mesh(geometry, fillMaterial),
-    new THREE.Mesh(geometry, outlineMaterial),
-  );
-
-  mesh.scale.setScalar(baseSize);
+  const bubble = new SoftBodyBubble(projectBubbleMaterial, {
+    visualOnly: true,
+    externalMovement: true,
+    opacity: config.backgroundBubbles.material.fillOpacity,
+    meshDetail,
+    sizeMin,
+    sizeMax,
+    color: config.backgroundBubbles.colors.fill,
+    speedMin,
+    speedMax,
+  });
 
   const travelsInDepth = Math.random() < depthTravelChance;
 
@@ -295,43 +208,36 @@ for (let index = 0; index < config.backgroundBubbles.count; index++) {
       0,
     );
 
-    // Choose a starting point on the bubble's back-and-forth depth path.
     const depthProgress = Math.random();
 
-    mesh.position.z = depthMin + depthProgress * (depthMax - depthMin);
+    bubble.mesh.position.z = depthMin + depthProgress * (depthMax - depthMin);
 
-    const bounds = getViewportBounds(mesh.position.z);
+    const bounds = getViewportBounds(bubble.mesh.position.z);
     const padding = 0.15;
 
-    mesh.position.x = (Math.random() * 2 - 1) * bounds.x * (1 - padding);
-    mesh.position.y = (Math.random() * 2 - 1) * bounds.y * (1 - padding);
+    bubble.mesh.position.x = (Math.random() * 2 - 1) * bounds.x * (1 - padding);
+    bubble.mesh.position.y = (Math.random() * 2 - 1) * bounds.y * (1 - padding);
   } else {
-    placeBackgroundBubble(mesh);
+    placeBackgroundBubble(bubble.mesh);
   }
 
+  scene.add(bubble.mesh);
+
   backgroundBubbleStates.push({
-    mesh,
+    bubble,
     velocity: direction.multiplyScalar(speed),
-    baseSize,
     drift,
     depthPhase: Math.random() * Math.PI * 2,
     depthSpeed: depthSpeedMin + Math.random() * (depthSpeedMax - depthSpeedMin),
     depthProgress: travelsInDepth
-      ? (mesh.position.z - config.backgroundBubbles.appearance.depthPathMin) /
+      ? (bubble.mesh.position.z -
+          config.backgroundBubbles.appearance.depthPathMin) /
         (Math.min(config.backgroundBubbles.appearance.depthPathMax, 0) -
           config.backgroundBubbles.appearance.depthPathMin)
       : Math.random(),
     depthDirection: Math.random() < 0.5 ? 1 : -1,
     travelsInDepth,
-    impactPosition: new THREE.Vector3(0, 0, 1),
-    impactStrength: 0,
-    shaderUniforms,
-    shaderImpact: 0,
-    shaderImpactTarget: 0,
-    contactCompression: 0,
   });
-
-  // scene.add(mesh);
 }
 
 // Advance foreground bubbles.
@@ -436,7 +342,10 @@ function resolveProjectBubbleCollisions(): void {
 
       // Dent the two facing patches, then make a small positional correction.
       first.applyContactDeformation(contactDirection, overlap);
-      second.applyContactDeformation(contactDirection.clone().negate(), overlap);
+      second.applyContactDeformation(
+        contactDirection.clone().negate(),
+        overlap,
+      );
 
       const separation = overlap * 0.1;
 
@@ -460,10 +369,7 @@ function resolveProjectBubbleCollisions(): void {
         second.velocity.add(impulse);
 
         first.applyImpact(contactDirection, impactStrength);
-        second.applyImpact(
-          contactDirection.clone().negate(),
-          impactStrength,
-        );
+        second.applyImpact(contactDirection.clone().negate(), impactStrength);
       }
     }
   }
@@ -528,9 +434,9 @@ function updateBackgroundBubbles(time: number, deltaTime: number): void {
 
   for (let index = 0; index < backgroundBubbleStates.length; index++) {
     const state = backgroundBubbleStates[index];
-    const { mesh, velocity, baseSize } = state;
+    const { bubble, velocity } = state;
+    const mesh = bubble.mesh;
 
-    // Some bubbles move between front and back; most stay at one depth.
     if (state.travelsInDepth) {
       state.depthProgress +=
         (state.depthDirection * state.depthSpeed * deltaTime) / depthRange;
@@ -560,70 +466,15 @@ function updateBackgroundBubbles(time: number, deltaTime: number): void {
         Math.cos(time * movement.driftFrequency + index) * state.drift) *
       frameScale;
 
-    const pulse =
-      1 +
-      Math.sin(
-        time * appearance.pulseFrequency + index * appearance.pulsePhaseOffset,
-      ) *
-        appearance.pulseAmplitude;
-
-    const speed = velocity.length();
-
-    // Let faster-moving background bubbles stretch slightly in their direction.
-    const stretch =
-      THREE.MathUtils.clamp(speed / movement.speedMax, 0, 1) * 0.16;
-
-    // Smooth collision dents so they fade instead of popping on and off.
-    state.shaderImpact = THREE.MathUtils.damp(
-      state.shaderImpact,
-      Math.min(state.contactCompression * 10, 1),
-      3,
-      deltaTime,
-    );
-
-    const depthT = THREE.MathUtils.clamp(
-      (mesh.position.z - appearance.depthPathMin) /
-        (appearance.depthPathMax - appearance.depthPathMin),
-      0,
-      1,
-    );
-
-    const depthColor = new THREE.Color().setHSL(depthT * 0.66, 1, 0.5);
-
-    const debugFill = mesh.children[0] as THREE.Mesh;
-    const debugOutline = mesh.children[1] as THREE.Mesh;
-
-    (debugFill.material as THREE.MeshBasicMaterial).color.copy(depthColor);
-    (debugOutline.material as THREE.MeshBasicMaterial).color.copy(depthColor);
-
-    state.shaderUniforms.uTime.value = time;
-    state.shaderUniforms.uImpactStrength.value = state.shaderImpact;
-
-    state.shaderUniforms.uImpactPosition.value
-      .copy(state.impactPosition)
-      .applyAxisAngle(new THREE.Vector3(0, 0, 1), -mesh.rotation.z);
-
-    const stretchX = 1 + stretch;
-    const squashY = 1 / stretchX;
-
     mesh.rotation.z = Math.atan2(velocity.y, velocity.x);
 
-    const visualSize = baseSize * pulse;
-
-    mesh.scale.set(visualSize * stretchX, visualSize * squashY, visualSize);
-
-    // Fade distant bubbles so the scene has a sense of depth.
+    // Fade distant bubbles.
     const opacityMultiplier =
       1 - THREE.MathUtils.smoothstep(mesh.position.z, fadeStartZ, fadeEndZ);
 
-    const fill = mesh.children[0] as THREE.Mesh;
-    const outline = mesh.children[1] as THREE.Mesh;
-
-    (fill.material as THREE.MeshBasicMaterial).opacity =
-      config.backgroundBubbles.material.fillOpacity * opacityMultiplier;
-
-    (outline.material as THREE.MeshBasicMaterial).opacity =
-      config.backgroundBubbles.material.outlineOpacity * opacityMultiplier;
+    bubble.setOpacity(
+      config.backgroundBubbles.material.fillOpacity * opacityMultiplier,
+    );
 
     const bounds = getViewportBounds(mesh.position.z);
     const margin = Math.max(mesh.scale.x, appearance.spawnPadding);
@@ -636,7 +487,7 @@ function updateBackgroundBubbles(time: number, deltaTime: number): void {
 
     if (hasLeftViewport) {
       const previousZ = mesh.position.z;
-      const direction = spawnBackgroundBubble(mesh);
+      const direction = spawnBackgroundBubble(bubble);
 
       if (!state.travelsInDepth) {
         mesh.position.z = previousZ;
@@ -648,126 +499,9 @@ function updateBackgroundBubbles(time: number, deltaTime: number): void {
 
       velocity.copy(direction).multiplyScalar(respawnSpeed);
     }
-  }
-}
 
-// Background collisions add a small impact squash and exchange velocity along
-// the collision axis. Unlike the foreground, bubbles are not pushed apart.
-function resolveBackgroundBubbleCollisions(): void {
-  // Clear last frame's contact amount before checking all pairs again.
-  for (const state of backgroundBubbleStates) {
-    state.contactCompression = 0;
-  }
-
-  for (
-    let firstIndex = 0;
-    firstIndex < backgroundBubbleStates.length;
-    firstIndex++
-  ) {
-    for (
-      let secondIndex = firstIndex + 1;
-      secondIndex < backgroundBubbleStates.length;
-      secondIndex++
-    ) {
-      const first = backgroundBubbleStates[firstIndex];
-      const second = backgroundBubbleStates[secondIndex];
-
-      const direction = new THREE.Vector2(
-        second.mesh.position.x - first.mesh.position.x,
-        second.mesh.position.y - first.mesh.position.y,
-      );
-
-      // Bubbles only collide if they are close enough both on screen and in depth.
-      const depthDistance = Math.abs(
-        second.mesh.position.z - first.mesh.position.z,
-      );
-
-      const minimumDistance = first.baseSize + second.baseSize;
-      const distance = direction.length();
-
-      if (depthDistance >= minimumDistance || distance === 0) {
-        continue;
-      }
-
-      const minimumXYDistance = Math.sqrt(
-        minimumDistance * minimumDistance - depthDistance * depthDistance,
-      );
-
-      if (distance >= minimumXYDistance || distance === 0) {
-        continue;
-      }
-
-      direction.normalize();
-
-      const overlap = minimumXYDistance - distance;
-      const separation = overlap * 0.05;
-
-      first.mesh.position.x -= direction.x * separation;
-      first.mesh.position.y -= direction.y * separation;
-
-      second.mesh.position.x += direction.x * separation;
-      second.mesh.position.y += direction.y * separation;
-
-      const relativeVelocity = second.velocity.clone().sub(first.velocity);
-      const speedAlongCollision = relativeVelocity.dot(direction);
-
-      // A soft spring nudges the bubbles apart without a hard bounce.
-      const springStrength = 0.00008;
-      const dampingStrength = 0.00002;
-
-      const repulsion =
-        overlap * springStrength - speedAlongCollision * dampingStrength;
-
-      const force = direction.clone().multiplyScalar(repulsion);
-
-      first.velocity.addScaledVector(force, -1);
-      second.velocity.addScaledVector(force, 1);
-
-      // Convert overlap into a small visual dent, with a limit for deep overlap.
-      const compression = THREE.MathUtils.clamp(
-        overlap / minimumXYDistance,
-        0,
-        0.5,
-      );
-
-      first.contactCompression = Math.max(
-        first.contactCompression,
-        compression,
-      );
-
-      second.contactCompression = Math.max(
-        second.contactCompression,
-        compression,
-      );
-
-      const firstImpactDirection = new THREE.Vector3(
-        direction.x,
-        direction.y,
-        0.25,
-      );
-
-      const secondImpactDirection = new THREE.Vector3(
-        -direction.x,
-        -direction.y,
-        0.25,
-      );
-
-      first.impactPosition.copy(firstImpactDirection.normalize());
-      second.impactPosition.copy(secondImpactDirection.normalize());
-
-      first.shaderImpactTarget = Math.max(
-        first.shaderImpactTarget,
-        compression,
-      );
-
-      second.shaderImpactTarget = Math.max(
-        second.shaderImpactTarget,
-        compression,
-      );
-
-      first.shaderUniforms.uImpactPosition.value.copy(first.impactPosition);
-      second.shaderUniforms.uImpactPosition.value.copy(second.impactPosition);
-    }
+    // Update the bubble's visual animation and surface deformation.
+    bubble.update(deltaTime, time);
   }
 }
 
@@ -790,9 +524,7 @@ function animate(timestamp: number = performance.now()): void {
   resolveProjectBubbleCollisions();
   constrainProjectBubblesToViewport(bounds);
 
-  // Background movement is paused for now; enable these calls to use it.
-  // updateBackgroundBubbles(timestamp / 1000, deltaTime);
-  // resolveBackgroundBubbleCollisions();
+  updateBackgroundBubbles(timestamp / 1000, deltaTime);
 
   composer.render();
   requestAnimationFrame(animate);
