@@ -15,6 +15,10 @@ import DOMPurify from "dompurify";
 // Project detail panel elements.
 const projectPanel = document.querySelector<HTMLDivElement>("#project-panel")!;
 
+const projectPanelTitle = document.querySelector<HTMLHeadingElement>(
+  "#project-panel-title",
+)!;
+
 const projectPanelContent = document.querySelector<HTMLDivElement>(
   "#project-panel-content",
 )!;
@@ -64,9 +68,8 @@ async function loadProjectReadme(
 function openProjectPanel(project: Project): void {
   projectPanelContent.replaceChildren();
 
-  const heading = document.createElement("h2");
-  heading.textContent = project.title;
-  projectPanelContent.appendChild(heading);
+  projectPanelTitle.textContent = project.title;
+  projectPanelTitle.classList.add("active");
 
   if (project.url) {
     const link = document.createElement("a");
@@ -92,6 +95,9 @@ function openProjectPanel(project: Project): void {
 function closeProjectPanel(): void {
   projectPanel.classList.remove("active");
   projectPanel.setAttribute("aria-hidden", "true");
+
+  projectPanelTitle.classList.remove("active");
+  projectPanelTitle.setAttribute("aria-hidden", "true");
 }
 
 // Close the panel when its close button is clicked.

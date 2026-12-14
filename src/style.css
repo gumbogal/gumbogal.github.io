@@ -37,6 +37,36 @@ body::after {
   }
 }
 
+#project-panel-title {
+  position: fixed;
+  top: calc(50% - 40vh - 50px);
+  left: 31%;
+  z-index: 20;
+
+  margin: 0;
+  padding: 10px 24px;
+
+  color: #8affb4;
+  font-family: "Share Tech Mono", monospace;
+  font-size: 1.4rem;
+  font-weight: normal;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+
+  transform: translateX(-50%);
+  opacity: 0;
+  visibility: hidden;
+
+  transition:
+    opacity 0.3s ease,
+    visibility 0.3s ease;
+}
+
+#project-panel-title.active {
+  opacity: 1;
+  visibility: visible;
+}
+
 #project-panel {
   font-family: "Share Tech Mono", monospace;
   position: fixed;
@@ -48,7 +78,7 @@ body::after {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  padding: 40px;
+  padding: 50px 40px 40px;
   box-sizing: border-box;
 
   background: transparent;
