@@ -38,18 +38,21 @@ body::after {
 }
 
 #project-panel {
+  font-family: "Share Tech Mono", monospace;
   position: fixed;
   isolation: isolate;
   top: 50%;
   left: 50%;
   width: min(700px, calc(100vw - 40px));
   max-height: 80vh;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   padding: 40px;
   box-sizing: border-box;
 
   background: transparent;
-  border-radius: 0px;
+  border-radius: 0;
   backdrop-filter: blur(20px);
   border: none;
   clip-path: none;
@@ -64,6 +67,34 @@ body::after {
   transition:
     opacity 0.3s ease,
     visibility 0.3s ease;
+}
+
+#project-panel-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+
+  /* Firefox scrollbar */
+  scrollbar-width: thin;
+  scrollbar-color: rgba(138, 255, 180, 0.45) transparent;
+}
+
+/* Chrome, Safari and other WebKit browsers */
+#project-panel-content::-webkit-scrollbar {
+  width: 7px;
+}
+
+#project-panel-content::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+#project-panel-content::-webkit-scrollbar-thumb {
+  background: rgba(138, 255, 180, 0.35);
+  border-radius: 10px;
+}
+
+#project-panel-content::-webkit-scrollbar-thumb:hover {
+  background: rgba(138, 255, 180, 0.7);
 }
 
 /* Outer emerald silhouette */
