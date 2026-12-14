@@ -22,7 +22,9 @@ export class ProjectBubbleManager {
     project: Project,
     bounds: { x: number; y: number },
   ): SoftBodyBubble {
-    const bubble = new SoftBodyBubble(this.material);
+    const bubble = new SoftBodyBubble(this.material, {
+      emoji: project.emoji,
+    });
     const index = this.bubbles.length;
 
     // Remember the bubble's original size.
@@ -35,8 +37,6 @@ export class ProjectBubbleManager {
     const spacing = bubble.collisionRadius * 2 + 0.5;
 
     this.homePositions = this.calculateHomePositions(index + 1, spacing);
-
-    const homePosition = this.homePositions[index].clone();
 
     this.preferredScales.push(preferredScale);
     this.bubbles.push(bubble);
@@ -75,69 +75,6 @@ export class ProjectBubbleManager {
 
     // Apply the same scaling to the new bubble.
     newBubble.setBaseScale(newBubblePreferredScale * scaleFactor);
-  }
-
-  private findAvailablePosition(
-    radius: number,
-    bounds: { x: number; y: number },
-  ): THREE.Vector3 {
-    const gap = 0.5;
-    const searchStep = 0.25;
-
-    const topRow = this.bubbles.filter((bubble) => bubble.mesh.position.y >= 0);
-
-    const bottomRow = this.bubbles.filter(
-      (bubble) => bubble.mesh.position.y < 0,
-    );
-
-    // Prefer whichever row has fewer bubbles.
-    const preferBottom = bottomRow.length < topRow.length;
-
-    const margin = radius + gap;
-
-    const minX = -bounds.x + margin;
-    const maxX = bounds.x - margin;
-    const minY = -bounds.y + margin;
-    const maxY = bounds.y - margin;
-
-    const candidates: THREE.Vector3[] = [];
-
-    // Search the entire visible area.
-    for (let y = minY; y <= maxY; y += searchStep) {
-      for (let x = minX; x <= maxX; x += searchStep) {
-        candidates.push(new THREE.Vector3(x, y, 0));
-      }
-    }
-
-    // Try the preferred row first, then the other row.
-    candidates.sort((a, b) => {
-      const aPreferred = preferBottom ? a.y < 0 : a.y >= 0;
-      const bPreferred = preferBottom ? b.y < 0 : b.y >= 0;
-
-      if (aPreferred !== bPreferred) {
-        return aPreferred ? -1 : 1;
-      }
-
-      return Math.abs(a.x) - Math.abs(b.x);
-    });
-
-    for (const candidate of candidates) {
-      const overlaps = this.bubbles.some((existingBubble) => {
-        const minimumDistance = radius + existingBubble.collisionRadius + gap;
-
-        return (
-          candidate.distanceTo(existingBubble.mesh.position) < minimumDistance
-        );
-      });
-
-      if (!overlaps) {
-        return candidate;
-      }
-    }
-
-    throw new Error(
-      "No available space for another project bubble. Increase the viewport or adjust the layout.",
-    );
   }
 
   private calculateHomePositions(

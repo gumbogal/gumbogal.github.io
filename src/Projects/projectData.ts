@@ -2,8 +2,9 @@ import type { Project } from "./Project";
 
 export const projects: Project[] = [
   {
-    id: "project-1",
-    title: "Project 1",
+    id: "personal-website",
+    title: "Personal Website",
     githubRepo: "gumbogal/personal-developer-website",
+    emoji: "🌐",
   },
 ];

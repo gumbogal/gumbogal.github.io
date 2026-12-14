@@ -29,6 +29,7 @@ const IMPACT_RESPONSE_RATE = 3.5;
 const IMPACT_DIRECTION_RATE = 3;
 
 interface SoftBodyBubbleOptions {
+  emoji?: string;
   visualOnly?: boolean;
   meshDetail?: number;
   sizeMin?: number;
@@ -44,6 +45,8 @@ export class SoftBodyBubble {
   mesh: THREE.Group;
   velocity: THREE.Vector3;
 
+  private emojiSprite?: THREE.Sprite;
+  private emojiPhase = Math.random() * Math.PI * 2;
   private fillMaterial!: THREE.MeshPhysicalMaterial;
   private externalMovement: boolean;
   private visualOnly: boolean;
@@ -264,6 +267,8 @@ export class SoftBodyBubble {
 
     this.mesh.add(fill);
 
+    if (options.emoji) this.createEmojiSprite(options.emoji);
+
     // Assign a random configured colour.
     const colors = config.projectBubbles.colors;
     const color =
@@ -309,7 +314,7 @@ export class SoftBodyBubble {
 
   setBaseScale(scale: number): void {
     if (!Number.isFinite(scale) || scale <= 0) {
-      throw new Error("Bubble must be a positive number.")
+      throw new Error("Bubble must be a positive number.");
     }
 
     this.baseScale = scale;
@@ -318,6 +323,53 @@ export class SoftBodyBubble {
 
   setOpacity(opacity: number): void {
     this.fillMaterial.opacity = THREE.MathUtils.clamp(opacity, 0, 1);
+  }
+
+  private createEmojiSprite(emoji: string): void {
+    const canvas = document.createElement("canvas");
+    canvas.width = 256;
+    canvas.height = 256;
+
+    const context = canvas.getContext("2d");
+
+    if (!context) return;
+
+    context.font = "180px serif";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillText(emoji, 128, 128);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+
+    const material = new THREE.SpriteMaterial({
+      map: texture,
+      transparent: true,
+      opacity: 0.78,
+      depthWrite: false,
+      depthTest: false,
+      blending: THREE.NormalBlending,
+      toneMapped: false,
+    });
+
+    this.emojiSprite = new THREE.Sprite(material);
+    this.emojiSprite.material.color.set(0xd8fff0);
+    this.emojiSprite.scale.set(0.8, 0.8, 1);
+    this.emojiSprite.position.set(0, 0, 0.65);
+
+    this.mesh.add(this.emojiSprite);
+  }
+
+  private updateEmoji(time: number): void {
+    if (!this.emojiSprite) return;
+
+    this.emojiSprite.position.y = Math.sin(time * 1.2 + this.emojiPhase) * 0.06;
+
+    this.emojiSprite.position.x =
+      Math.cos(time * 0.8 + this.emojiPhase) * 0.035;
+
+    this.emojiSprite.material.rotation =
+      Math.sin(time * 0.7 + this.emojiPhase) * 0.08;
   }
 
   private updatePulse(time: number): void {
@@ -550,6 +602,7 @@ export class SoftBodyBubble {
     this.impactDirection.set(1, 0, 0).applyQuaternion(this.impactOrientation);
 
     this.updatePulse(time);
+    this.updateEmoji(time);
 
     if (this.shaderUniforms) {
       this.shaderUniforms.uTime.value = time;
