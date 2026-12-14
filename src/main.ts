@@ -95,7 +95,7 @@ const projectBubbles = projectBubbleManager.bubbles;
 
 // Create a bubble for every project.
 projects.forEach((project) => {
-  projectBubbleManager.addProject(project);
+  projectBubbleManager.addProject(project, getViewportBounds());
 });
 
 const backgroundBubbleStates: BackgroundBubbleState[] = [];
