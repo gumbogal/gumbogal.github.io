@@ -6,4 +6,24 @@ export const projects: Project[] = [
     title: "Project 1",
     githubRepo: "gumbogal/personal-developer-website",
   },
+  {
+    id: "project-1",
+    title: "Project 1",
+    githubRepo: "gumbogal/personal-developer-website",
+  },
+  {
+    id: "project-1",
+    title: "Project 1",
+    githubRepo: "gumbogal/personal-developer-website",
+  },
+  {
+    id: "project-1",
+    title: "Project 1",
+    githubRepo: "gumbogal/personal-developer-website",
+  },
+  {
+    id: "project-1",
+    title: "Project 1",
+    githubRepo: "gumbogal/personal-developer-website",
+  },
 ];

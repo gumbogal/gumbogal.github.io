@@ -11,13 +11,7 @@ export class ProjectBubbleManager {
   // Remember each bubble's original size so resizing is reversible.
   private preferredScales: number[] = [];
 
-  private homePositions: THREE.Vector3[] = [
-    new THREE.Vector3(-3.5, 1.8, 0),
-    new THREE.Vector3(0, 2.0, 0),
-    new THREE.Vector3(3.5, 2.2, 0),
-    new THREE.Vector3(-2.0, -2.2, 0),
-    new THREE.Vector3(2.0, -2.2, 0),
-  ];
+  private homePositions: THREE.Vector3[] = [];
 
   constructor(scene: THREE.Scene, material: THREE.MeshPhysicalMaterial) {
     this.scene = scene;
@@ -37,23 +31,22 @@ export class ProjectBubbleManager {
     // Resize all bubbles before searching for a new position.
     this.resizeBubbles(bounds, bubble, preferredScale);
 
-    let homePosition: THREE.Vector3;
+    // Recalculate the preferred positions for every bubble.
+    const spacing = bubble.collisionRadius * 2 + 0.5;
 
-    // Use the original positions for the first five bubbles.
-    if (index < 5) {
-      homePosition = this.homePositions[index].clone();
-    } else {
-      homePosition = this.findAvailablePosition(bubble.collisionRadius, bounds);
+    this.homePositions = this.calculateHomePositions(index + 1, spacing);
 
-      this.homePositions.push(homePosition);
-    }
-
-    // Override the bubble's random starting position.
-    bubble.mesh.position.copy(homePosition);
-    bubble.velocity.set(0, 0, 0);
+    const homePosition = this.homePositions[index].clone();
 
     this.preferredScales.push(preferredScale);
     this.bubbles.push(bubble);
+
+    // Place every bubble directly into its new layout position.
+    this.bubbles.forEach((bubble, index) => {
+      bubble.mesh.position.copy(this.homePositions[index]);
+      bubble.velocity.set(0, 0, 0);
+    });
+
     this.scene.add(bubble.mesh);
 
     return bubble;
@@ -145,6 +138,42 @@ export class ProjectBubbleManager {
     throw new Error(
       "No available space for another project bubble. Increase the viewport or adjust the layout.",
     );
+  }
+
+  private calculateHomePositions(
+    count: number,
+    spacing: number,
+  ): THREE.Vector3[] {
+    const half = spacing / 2;
+
+    const layouts: Record<number, THREE.Vector3[]> = {
+      1: [new THREE.Vector3(0, 0, 0)],
+
+      2: [new THREE.Vector3(-half, 0, 0), new THREE.Vector3(half, 0, 0)],
+
+      3: [
+        new THREE.Vector3(0, half, 0),
+        new THREE.Vector3(-spacing, -half, 0),
+        new THREE.Vector3(spacing, -half, 0),
+      ],
+
+      4: [
+        new THREE.Vector3(-half, half, 0),
+        new THREE.Vector3(half, half, 0),
+        new THREE.Vector3(-half, -half, 0),
+        new THREE.Vector3(half, -half, 0),
+      ],
+
+      5: [
+        new THREE.Vector3(-spacing, half, 0),
+        new THREE.Vector3(-half, -half, 0),
+        new THREE.Vector3(0, half, 0),
+        new THREE.Vector3(half, -half, 0),
+        new THREE.Vector3(spacing, half, 0),
+      ],
+    };
+
+    return layouts[count] ?? [];
   }
 
   getHomePosition(index: number): THREE.Vector3 {
