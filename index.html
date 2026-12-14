@@ -8,7 +8,16 @@
   </head>
   <body>
     <!-- The app mounts its full-screen 3D scene inside this page. -->
-    <div id="app"></div>
+    <div id="app">
+      <div id="project-panel" aria-hidden="true">
+        <button id="project-panel-close" aria-label="Close project details">
+          &times;
+        </button>
+
+        <div id="project-panel-content"></div>
+      </div>
+    </div>
+
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

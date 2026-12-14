@@ -8,6 +8,94 @@ import { SoftBodyBubble } from "./bubbles/SoftBodyBubble";
 import { config } from "./config";
 import { ProjectBubbleManager } from "./Projects/ProjectBubbleManager";
 import { projects } from "./Projects/projectData";
+import type { Project } from "./Projects/Project";
+import { marked } from "marked";
+import DOMPurify from "dompurify";
+
+// Project detail panel elements.
+const projectPanel = document.querySelector<HTMLDivElement>("#project-panel")!;
+
+const projectPanelContent = document.querySelector<HTMLDivElement>(
+  "#project-panel-content",
+)!;
+
+const projectPanelClose = document.querySelector<HTMLButtonElement>(
+  "#project-panel-close",
+)!;
+
+// Fetch and display a project's GitHub README.
+async function loadProjectReadme(
+  project: Project,
+  readmeContainer: HTMLDivElement,
+): Promise<void> {
+  if (!project.githubRepo) {
+    readmeContainer.textContent = "No GitHub repository configured.";
+    return;
+  }
+
+  readmeContainer.textContent = "Loading README...";
+
+  try {
+    const response = await fetch(
+      `https://api.github.com/repos/${project.githubRepo}/readme`,
+      {
+        headers: {
+          Accept: "application/vnd.github.raw+json",
+        },
+      },
+    );
+
+    if (!response.ok) {
+      throw new Error(`GitHub returned ${response.status}`);
+    }
+
+    const markdown = await response.text();
+    const html = await marked.parse(markdown);
+
+    readmeContainer.innerHTML = DOMPurify.sanitize(html);
+  } catch (error) {
+    console.error("Failed to load project README:", error);
+    readmeContainer.textContent =
+      "Sorry, the project README couldn't be loaded.";
+  }
+}
+
+// Display the selected project's information.
+function openProjectPanel(project: Project): void {
+  projectPanelContent.replaceChildren();
+
+  const heading = document.createElement("h2");
+  heading.textContent = project.title;
+  projectPanelContent.appendChild(heading);
+
+  if (project.url) {
+    const link = document.createElement("a");
+    link.href = project.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "View project";
+
+    projectPanelContent.appendChild(link);
+  }
+
+  const readmeContainer = document.createElement("div");
+  readmeContainer.classList.add("project-readme");
+  projectPanelContent.appendChild(readmeContainer);
+
+  void loadProjectReadme(project, readmeContainer);
+
+  projectPanel.classList.add("active");
+  projectPanel.setAttribute("aria-hidden", "false");
+}
+
+// Hide the project detail panel.
+function closeProjectPanel(): void {
+  projectPanel.classList.remove("active");
+  projectPanel.setAttribute("aria-hidden", "true");
+}
+
+// Close the panel when its close button is clicked.
+projectPanelClose.addEventListener("click", closeProjectPanel);
 
 /** Movement, depth, and temporary collision effects for one background bubble. */
 interface BackgroundBubbleState {
@@ -51,6 +139,14 @@ const camera = new THREE.PerspectiveCamera(
 camera.position.z = 5;
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
+
+// Close the panel when clicking the background.
+renderer.domElement.addEventListener("click", () => {
+  if (projectPanel.classList.contains("active")) {
+    closeProjectPanel();
+  }
+});
+
 renderer.setSize(window.innerWidth, window.innerHeight);
 document.body.appendChild(renderer.domElement);
 
@@ -98,6 +194,43 @@ const projectBubbles = projectBubbleManager.bubbles;
 // Create a bubble for every project.
 projects.forEach((project) => {
   projectBubbleManager.addProject(project, getViewportBounds());
+});
+
+// Detect clicks on project bubbles.
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+
+const bubbleIndexByMesh = new Map<THREE.Object3D, number>();
+
+// Keep track of which project each bubble mesh belongs to.
+projectBubbles.forEach((bubble, index) => {
+  bubble.mesh.traverse((object) => {
+    if (object instanceof THREE.Mesh) {
+      bubbleIndexByMesh.set(object, index);
+    }
+  });
+});
+
+// Open the selected project's detail panel.
+renderer.domElement.addEventListener("click", (event) => {
+  const rect = renderer.domElement.getBoundingClientRect();
+
+  pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+  raycaster.setFromCamera(pointer, camera);
+
+  const intersections = raycaster.intersectObjects([
+    ...bubbleIndexByMesh.keys(),
+  ]);
+
+  if (intersections.length === 0) return;
+
+  const projectIndex = bubbleIndexByMesh.get(intersections[0].object);
+
+  if (projectIndex === undefined) return;
+
+  openProjectPanel(projects[projectIndex]);
 });
 
 const backgroundBubbleStates: BackgroundBubbleState[] = [];
