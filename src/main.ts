@@ -56,7 +56,24 @@ async function loadProjectReadme(
     const markdown = await response.text();
     const html = await marked.parse(markdown);
 
-    readmeContainer.innerHTML = DOMPurify.sanitize(html);
+    // Convert the rendered HTML into a document we can manipulate.
+    const document = new DOMParser().parseFromString(html, "text/html");
+
+    // Find the first level-one heading.
+    const heading = document.querySelector("h1");
+
+    if (heading) {
+      // Use the heading as the project panel title.
+      projectPanelTitle.textContent = heading.textContent ?? "";
+
+      // Remove it from the README so it isn't displayed twice.
+      heading.remove();
+    } else {
+      projectPanelTitle.textContent = project.title;
+    }
+
+    // Render the remaining README content.
+    readmeContainer.innerHTML = DOMPurify.sanitize(document.body.innerHTML);
   } catch (error) {
     console.error("Failed to load project README:", error);
     readmeContainer.textContent =
@@ -68,7 +85,6 @@ async function loadProjectReadme(
 function openProjectPanel(project: Project): void {
   projectPanelContent.replaceChildren();
 
-  projectPanelTitle.textContent = project.title;
   projectPanelTitle.classList.add("active");
 
   if (project.url) {

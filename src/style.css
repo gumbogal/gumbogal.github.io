@@ -40,7 +40,6 @@ body::after {
 #project-panel-title {
   position: fixed;
   top: calc(50% - 40vh - 50px);
-  left: 31%;
   z-index: 20;
 
   margin: 0;
@@ -53,7 +52,10 @@ body::after {
   letter-spacing: 0.08em;
   text-transform: uppercase;
 
+  left: 50%;
   transform: translateX(-50%);
+  width: min(700px, calc(100vw - 40px));
+  text-align: left;
   opacity: 0;
   visibility: hidden;
 
