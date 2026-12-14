@@ -307,6 +307,15 @@ export class SoftBodyBubble {
     return this.baseScale * 0.95;
   }
 
+  setBaseScale(scale: number): void {
+    if (!Number.isFinite(scale) || scale <= 0) {
+      throw new Error("Bubble must be a positive number.")
+    }
+
+    this.baseScale = scale;
+    this.mesh.scale.setScalar(scale);
+  }
+
   setOpacity(opacity: number): void {
     this.fillMaterial.opacity = THREE.MathUtils.clamp(opacity, 0, 1);
   }

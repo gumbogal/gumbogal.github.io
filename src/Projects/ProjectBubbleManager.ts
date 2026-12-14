@@ -8,6 +8,9 @@ export class ProjectBubbleManager {
   private scene: THREE.Scene;
   private material: THREE.MeshPhysicalMaterial;
 
+  // Remember each bubble's original size so resizing is reversible.
+  private preferredScales: number[] = [];
+
   private homePositions: THREE.Vector3[] = [
     new THREE.Vector3(-3.5, 1.8, 0),
     new THREE.Vector3(0, 2.0, 0),
@@ -28,6 +31,12 @@ export class ProjectBubbleManager {
     const bubble = new SoftBodyBubble(this.material);
     const index = this.bubbles.length;
 
+    // Remember the bubble's original size.
+    const preferredScale = bubble.collisionRadius / 0.95;
+
+    // Resize all bubbles before searching for a new position.
+    this.resizeBubbles(bounds, bubble, preferredScale);
+
     let homePosition: THREE.Vector3;
 
     // Use the original positions for the first five bubbles.
@@ -43,10 +52,36 @@ export class ProjectBubbleManager {
     bubble.mesh.position.copy(homePosition);
     bubble.velocity.set(0, 0, 0);
 
+    this.preferredScales.push(preferredScale);
     this.bubbles.push(bubble);
     this.scene.add(bubble.mesh);
 
     return bubble;
+  }
+
+  private resizeBubbles(
+    bounds: { x: number; y: number },
+    newBubble: SoftBodyBubble,
+    newBubblePreferredScale: number,
+  ): void {
+    const count = this.bubbles.length + 1;
+
+    // Gradually reduce bubble size as the project count increases.
+    const countScale = Math.sqrt(5 / count);
+
+    // Reduce bubble size when the viewport is smaller.
+    const viewportScale = Math.min(1, bounds.x / 5.5, bounds.y / 3.5);
+
+    // Combine both scaling factors.
+    const scaleFactor = Math.max(0.2, Math.min(countScale, viewportScale));
+
+    // Resize existing bubbles.
+    this.bubbles.forEach((bubble, index) => {
+      bubble.setBaseScale(this.preferredScales[index] * scaleFactor);
+    });
+
+    // Apply the same scaling to the new bubble.
+    newBubble.setBaseScale(newBubblePreferredScale * scaleFactor);
   }
 
   private findAvailablePosition(
@@ -54,7 +89,7 @@ export class ProjectBubbleManager {
     bounds: { x: number; y: number },
   ): THREE.Vector3 {
     const gap = 0.5;
-    const searchStep = 0.5;
+    const searchStep = 0.25;
 
     const topRow = this.bubbles.filter((bubble) => bubble.mesh.position.y >= 0);
 
@@ -62,8 +97,8 @@ export class ProjectBubbleManager {
       (bubble) => bubble.mesh.position.y < 0,
     );
 
-    // Choose whichever row has fewer bubbles.
-    const useBottomRow = bottomRow.length < topRow.length;
+    // Prefer whichever row has fewer bubbles.
+    const preferBottom = bottomRow.length < topRow.length;
 
     const margin = radius + gap;
 
@@ -72,28 +107,25 @@ export class ProjectBubbleManager {
     const minY = -bounds.y + margin;
     const maxY = bounds.y - margin;
 
-    // Keep the search within the selected half of the screen.
-    const rowMinY = useBottomRow ? minY : Math.max(0, minY);
-    const rowMaxY = useBottomRow ? Math.min(0, maxY) : maxY;
-
     const candidates: THREE.Vector3[] = [];
 
-    for (let y = rowMinY; y <= rowMaxY; y += searchStep) {
+    // Search the entire visible area.
+    for (let y = minY; y <= maxY; y += searchStep) {
       for (let x = minX; x <= maxX; x += searchStep) {
         candidates.push(new THREE.Vector3(x, y, 0));
       }
     }
 
-    // Prefer positions closest to the centre of the selected row.
-    const targetY = useBottomRow
-      ? (rowMinY + rowMaxY) / 2
-      : (rowMinY + rowMaxY) / 2;
-
+    // Try the preferred row first, then the other row.
     candidates.sort((a, b) => {
-      const distanceA = a.x * a.x + (a.y - targetY) ** 2;
-      const distanceB = b.x * b.x + (b.y - targetY) ** 2;
+      const aPreferred = preferBottom ? a.y < 0 : a.y >= 0;
+      const bPreferred = preferBottom ? b.y < 0 : b.y >= 0;
 
-      return distanceA - distanceB;
+      if (aPreferred !== bPreferred) {
+        return aPreferred ? -1 : 1;
+      }
+
+      return Math.abs(a.x) - Math.abs(b.x);
     });
 
     for (const candidate of candidates) {
