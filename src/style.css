@@ -125,6 +125,12 @@ body::after {
   font-family: var(--font-primary);
 }
 
+#site-header nav {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
 #site-header h1,
 #site-header a {
   margin: 0;
