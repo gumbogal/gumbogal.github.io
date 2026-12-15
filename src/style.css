@@ -139,14 +139,8 @@ body::after {
 
   background: rgba(255, 131, 197, 0.5);
 
-  clip-path: polygon(
-    0 0,
-    calc(100% - 30px) 0,
-    100% 30px,
-    100% 100%,
-    30px 100%,
-    0 calc(100% - 30px)
-  );
+  border-radius: 30px;
+  corner-shape: square bevel square bevel;
 }
 
 /* Inner dark silhouette */
@@ -159,14 +153,8 @@ body::after {
 
   background: rgba(8, 13, 10, 0.92);
 
-  clip-path: polygon(
-    0 0,
-    calc(100% - 30px) 0,
-    100% 30px,
-    100% 100%,
-    30px 100%,
-    0 calc(100% - 30px)
-  );
+  border-radius: 30px;
+  corner-shape: square bevel square bevel;
 }
 
 #project-panel.active {
@@ -258,5 +246,20 @@ body::after {
     max-height: none;
     padding: 45px 20px 20px;
     transform: none;
+  }
+}
+
+/* Fallback for browsers that currently (15/12/20026) do not support corner-shape. */
+@supports not (corner-shape: bevel) {
+  #project-panel::before,
+  #project-panel::after {
+    clip-path: polygon(
+      0 0,
+      calc(100% - 30px) 0,
+      100% 30px,
+      100% 100%,
+      30px 100%,
+      0 calc(100% - 30px)
+    );
   }
 }
