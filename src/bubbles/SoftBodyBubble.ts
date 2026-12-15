@@ -228,7 +228,13 @@ export class SoftBodyBubble {
         ) * 6.28318;
 
         vec3 iridescence = 0.5 + 0.5 * cos(
-          phase + vec3(0.0, 2.094, 4.188)
+          phase + vec3(0.0, 1.4, 2.8)
+        );
+
+        iridescence = mix(
+          iridescence,
+          vec3(1.0, 0.42, 0.72),
+          0.55
         );
 
         // Keep the rainbow colours soft rather than neon.
@@ -353,7 +359,7 @@ export class SoftBodyBubble {
     });
 
     this.emojiSprite = new THREE.Sprite(material);
-    this.emojiSprite.material.color.set(0xd8fff0);
+    this.emojiSprite.material.color.set(0xffc1dc);
     this.emojiSprite.scale.set(0.8, 0.8, 1);
     this.emojiSprite.position.set(0, 0, 0.65);
 

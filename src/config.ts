@@ -1,10 +1,11 @@
 export const config = {
   theme: {
-    background: 0x080d0a,
-    accent: 0x20c96b,
-    highlight: 0x8affb4,
-    text: 0xb8c9be,
+    background: 0x100914, // Main page background colour.
+    accent: 0xe92584, // Primary accent colour for interactive elements.
+    highlight: 0xff83c5, // Highlight colour for headings and UI details.
+    text: 0xf2c9df, // Main text colour.
   },
+
   // Small decorative bubbles behind the larger project bubbles.
   backgroundBubbles: {
     count: 200, // Number of background bubbles to generate.
@@ -29,12 +30,12 @@ export const config = {
       pulseFrequency: 5 + Math.random() * 5.2, // Frequency of the pulsing effect for the background bubbles.
       pulsePhaseOffset: 1.2, // Offsets each bubble's pulse so they do not move in sync.
 
-      meshDetail: 3,
+      meshDetail: 3, // Level of detail for the background bubble meshes.
 
-      waveAmplitude: 0.055,
-      waveFrequency: 5.0,
-      waveSpeed: 2.0,
-      wavePhaseOffset: 1.2,
+      waveAmplitude: 0.055, // Strength of the surface waves.
+      waveFrequency: 5.0, // Spacing between surface waves.
+      waveSpeed: 2.0, // Speed at which surface waves travel.
+      wavePhaseOffset: 1.2, // Offsets the wave timing for each bubble.
 
       depthMin: -3, // Minimum depth (z-position) of the background bubbles.
       depthMax: -1, // Maximum depth (z-position) of the background bubbles.
@@ -47,8 +48,8 @@ export const config = {
       outlineOpacity: 0.12, // Opacity of the outline material for the background bubbles.
     },
     colors: {
-      fill: 0x102819,
-      outline: 0x286b43,
+      fill: 0x291329, // Dark plum fill colour for background bubbles.
+      outline: 0xb84b85, // Muted rose outline colour for background bubbles.
     },
   },
 
@@ -58,7 +59,7 @@ export const config = {
     movement: {
       speedMin: 0.001, // Minimum speed of the project bubbles.
       speedMax: 0.006, // Maximum speed of the project bubbles.
-      maxSpeed: 0.015, // Maximum speed of the project bubbles.
+      maxSpeed: 0.015, // Maximum speed the project bubbles can reach.
       randomForceX: 0.0005, // Random force applied to the project bubbles' X axis for gentle movement.
       randomForceY: 0.0005, // Random force applied to the project bubbles' Y axis for gentle movement.
     },
@@ -75,7 +76,16 @@ export const config = {
       waveSpeed: 2.0, // How quickly ripples travel.
       wavePhaseOffset: 1.2, // Gives bubbles different ripple timing.
     },
-    colors: [0x8affb4],
+
+    // Colours randomly assigned to project bubbles.
+    colors: [
+      0xff83c5, // Bubblegum pink.
+      0xe86aa8, // Rose pink.
+      // 0xc78bdb, // Lavender.
+      0xf2a6c9, // Blush pink.
+      // 0xa978c9, // Soft purple.
+    ],
+
     material: {
       fillOpacity: 0.65, // Opacity of the fill material for the project bubbles.
       outlineOpacity: 0.8, // Opacity of the outline material for the project bubbles.
