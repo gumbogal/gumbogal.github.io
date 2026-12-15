@@ -27,6 +27,10 @@ const projectPanelClose = document.querySelector<HTMLButtonElement>(
   "#project-panel-close",
 )!;
 
+const cvLink = document.querySelector<HTMLAnchorElement>(
+  '#site-header a[href="/cv"]',
+);
+
 // Fetch and display a project's GitHub README.
 async function loadProjectReadme(
   project: Project,
@@ -81,6 +85,40 @@ async function loadProjectReadme(
   }
 }
 
+function openCvPanel(): void {
+  projectPanelContent.replaceChildren();
+
+  projectPanelTitle.textContent = "Curriculum Vitae";
+  projectPanelTitle.classList.add("active");
+
+  const cvContainer = document.createElement("div");
+  cvContainer.classList.add("project-readme", "cv-content");
+  projectPanelContent.appendChild(cvContainer);
+
+  void loadCv(cvContainer);
+
+  projectPanel.classList.add("active");
+  projectPanel.setAttribute("aria-hidden", "false");
+}
+
+async function loadCv(container: HTMLDivElement): Promise<void> {
+  container.textContent = "Loading CV...";
+
+  try {
+    const response = await fetch("/cv.md");
+
+    if (!response.ok) throw new Error(`CV returned ${response.status}`);
+
+    const markdown = await response.text();
+    const html = await marked.parse(markdown);
+
+    container.innerHTML = DOMPurify.sanitize(html);
+  } catch (error) {
+    console.error("Failed to load CV:", error);
+    container.textContent = "Sorry, the CV couldn't be loaded. I SUCK.";
+  }
+}
+
 // Display the selected project's information.
 function openProjectPanel(project: Project): void {
   projectPanelContent.replaceChildren();
@@ -106,6 +144,12 @@ function openProjectPanel(project: Project): void {
   projectPanel.classList.add("active");
   projectPanel.setAttribute("aria-hidden", "false");
 }
+
+// Show the CV panel.
+cvLink?.addEventListener("click", (event) => {
+  event.preventDefault();
+  openCvPanel();
+});
 
 // Hide the project detail panel.
 function closeProjectPanel(): void {

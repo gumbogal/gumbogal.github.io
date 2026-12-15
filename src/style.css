@@ -270,3 +270,15 @@ body::after {
     );
   }
 }
+
+/* CV styling. */
+.cv-content a {
+  color: #8affb4;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.cv-content a:hover {
+  color: #ffffff;
+  text-decoration: underline;
+}
