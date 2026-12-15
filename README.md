@@ -1,4 +1,4 @@
-# Personal Developer Portfolio
+# gumbogal.github.io
 
 An interactive 3D developer portfolio built with **Three.js**, **TypeScript** and **Vite**.
 
