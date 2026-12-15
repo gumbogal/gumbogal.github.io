@@ -335,7 +335,7 @@ body::after {
 }
 
 .project-readme a {
-  color: var(--color-accent);
+  color: var(--color-cv-link);
   text-decoration: none;
   transition: color var(--transition-fast);
 }
