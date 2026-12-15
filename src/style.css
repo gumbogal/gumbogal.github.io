@@ -1,30 +1,97 @@
+/* =========================================================
+   Design tokens
+   ========================================================= */
+
+:root {
+  color-scheme: dark;
+
+  /* Colours */
+  --color-background: #100914;
+  --color-panel-background: rgb(16 9 20 / 92%);
+  --color-panel-border: rgb(255 131 197 / 50%);
+
+  --color-accent: #ff83c5;
+  --color-accent-soft: #ffc1df;
+  --color-accent-strong: #e92584;
+  --color-text: #f2c9df;
+  --color-text-muted: #b8c9be;
+  --color-white: #fff;
+
+  --color-cv-link: #8affb4;
+
+  /* Typography */
+  --font-primary: "Share Tech Mono", monospace;
+  --font-size-heading: 1.5rem;
+  --font-size-panel-title: 1.4rem;
+  --font-size-body: 1rem;
+  --font-size-close: 1.75rem;
+  --letter-spacing: 0.08em;
+
+  /* Layout */
+  --panel-width: 700px;
+  --panel-max-height: 80dvh;
+  --panel-radius: 30px;
+  --panel-border-width: 1px;
+
+  --header-padding-block: 24px;
+  --header-padding-inline: 40px;
+
+  --panel-padding: 40px;
+  --panel-top-padding: 50px;
+
+  /* Effects */
+  --panel-blur: 20px;
+  --overlay-opacity: 0.3;
+
+  /* Animation */
+  --transition-fast: 200ms ease;
+  --transition-standard: 300ms ease;
+  --animation-breathe: 6s ease-in-out infinite alternate;
+
+  /* Scrollbar */
+  --scrollbar-width: 7px;
+  --scrollbar-thumb: rgb(255 131 197 / 35%);
+  --scrollbar-thumb-hover: rgb(255 131 197 / 70%);
+}
+
+/* =========================================================
+   Base styles
+   ========================================================= */
+
 html,
 body {
-  margin: 0;
   width: 100%;
   height: 100%;
+  margin: 0;
 }
 
 body {
   /* The scene fills the window, so the page itself should not scroll. */
   overflow: hidden;
+  background: var(--color-background);
+  color: var(--color-text);
+  font-family: var(--font-primary);
 }
+
+/* =========================================================
+   Background overlay
+   ========================================================= */
 
 body::after {
   content: "";
   position: fixed;
   inset: 0;
-  pointer-events: none;
   z-index: 10;
+  pointer-events: none;
 
   background: radial-gradient(
     ellipse at center,
     transparent 35%,
-    rgba(255, 131, 197, 0.08) 75%,
-    rgba(255, 131, 197, 0.3) 100%
+    rgb(255 131 197 / 8%) 75%,
+    rgb(255 131 197 / 30%) 100%
   );
 
-  animation: breathe 6s ease-in-out infinite alternate;
+  animation: breathe var(--animation-breathe);
 }
 
 @keyframes breathe {
@@ -37,31 +104,83 @@ body::after {
   }
 }
 
-#project-panel-title {
+/* =========================================================
+   Site header
+   ========================================================= */
+
+#site-header {
   position: fixed;
-  top: calc(50% - 40vh - 50px);
+  inset-block-start: 0;
+  inset-inline: 0;
   z-index: 20;
 
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--header-padding-block) var(--header-padding-inline);
+
+  font-family: var(--font-primary);
+}
+
+#site-header h1,
+#site-header a {
+  margin: 0;
+
+  color: var(--color-accent);
+  font-size: var(--font-size-heading);
+  font-weight: normal;
+  letter-spacing: var(--letter-spacing);
+  text-transform: uppercase;
+}
+
+#site-header a {
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+#site-header a:hover {
+  color: var(--color-white);
+}
+
+#site-header a:focus-visible {
+  outline: 2px solid var(--color-accent-soft);
+  outline-offset: 6px;
+}
+
+/* =========================================================
+   Project panel title
+   ========================================================= */
+
+#project-panel-title {
+  position: fixed;
+  inset-block-start: calc(50% - 40vh - 50px);
+  inset-inline-start: 50%;
+  z-index: 20;
+
+  box-sizing: border-box;
+  width: min(var(--panel-width), calc(100% - 40px));
   margin: 0;
   padding: 10px 24px;
 
-  color: #ff83c5;
-  font-family: "Share Tech Mono", monospace;
-  font-size: 1.4rem;
+  color: var(--color-accent);
+  font-family: var(--font-primary);
+  font-size: var(--font-size-panel-title);
   font-weight: normal;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--letter-spacing);
+  text-align: start;
   text-transform: uppercase;
 
-  left: 50%;
   transform: translateX(-50%);
-  width: min(700px, calc(100vw - 40px));
-  text-align: left;
+
   opacity: 0;
   visibility: hidden;
 
   transition:
-    opacity 0.3s ease,
-    visibility 0.3s ease;
+    opacity var(--transition-standard),
+    visibility var(--transition-standard);
 }
 
 #project-panel-title.active {
@@ -69,96 +188,47 @@ body::after {
   visibility: visible;
 }
 
+/* =========================================================
+   Project panel
+   ========================================================= */
+
 #project-panel {
-  font-family: "Share Tech Mono", monospace;
   position: fixed;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  z-index: 1;
+
   isolation: isolate;
-  top: 50%;
-  left: 50%;
-  width: min(700px, calc(100vw - 40px));
-  max-height: 80vh;
+
   display: flex;
   flex-direction: column;
-  overflow: hidden;
-  padding: 50px 40px 40px;
+
   box-sizing: border-box;
+  width: min(var(--panel-width), calc(100% - 40px));
+  max-height: var(--panel-max-height);
+  padding: var(--panel-top-padding) var(--panel-padding) var(--panel-padding);
+
+  overflow: hidden;
 
   background: transparent;
-  border-radius: 0;
-  backdrop-filter: blur(20px);
   border: none;
-  clip-path: none;
+  border-radius: var(--panel-radius);
+  corner-shape: square bevel square bevel;
 
-  color: #b8c9be;
+  backdrop-filter: blur(var(--panel-blur));
+  -webkit-backdrop-filter: blur(var(--panel-blur));
+
+  color: var(--color-text);
 
   transform: translate(-50%, -50%);
+
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
 
   transition:
-    opacity 0.3s ease,
-    visibility 0.3s ease;
-
-  border-radius: 30px;
-  corner-shape: square bevel square bevel;
-  overflow: hidden;
-}
-
-#project-panel-content {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-
-  /* Firefox scrollbar */
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 131, 197, 0.45) transparent;
-}
-
-/* Chrome, Safari and other WebKit browsers */
-#project-panel-content::-webkit-scrollbar {
-  width: 7px;
-}
-
-#project-panel-content::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-#project-panel-content::-webkit-scrollbar-thumb {
-  background: rgba(255, 131, 197, 0.35);
-  border-radius: 10px;
-}
-
-#project-panel-content::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 131, 197, 0.7);
-}
-
-/* Outer emerald silhouette */
-#project-panel::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  pointer-events: none;
-
-  background: rgba(255, 131, 197, 0.5);
-
-  border-radius: 30px;
-  corner-shape: square bevel square bevel;
-}
-
-/* Inner dark silhouette */
-#project-panel::after {
-  content: "";
-  position: absolute;
-  inset: 1px;
-  z-index: -1;
-  pointer-events: none;
-
-  background: rgba(8, 13, 10, 0.92);
-
-  border-radius: 30px;
-  corner-shape: square bevel square bevel;
+    opacity var(--transition-standard),
+    visibility var(--transition-standard);
 }
 
 #project-panel.active {
@@ -167,99 +237,173 @@ body::after {
   pointer-events: auto;
 }
 
+/* Outer pink silhouette */
+#project-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+
+  background: var(--color-panel-border);
+
+  border-radius: var(--panel-radius);
+  corner-shape: square bevel square bevel;
+}
+
+/* Inner dark silhouette */
+#project-panel::after {
+  content: "";
+  position: absolute;
+  inset: var(--panel-border-width);
+  z-index: -1;
+  pointer-events: none;
+
+  background: var(--color-panel-background);
+
+  border-radius: var(--panel-radius);
+  corner-shape: square bevel square bevel;
+}
+
+/* =========================================================
+   Panel content
+   ========================================================= */
+
+#project-panel-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 131 197 / 45%) transparent;
+}
+
+/* WebKit scrollbar */
+#project-panel-content::-webkit-scrollbar {
+  width: var(--scrollbar-width);
+}
+
+#project-panel-content::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+#project-panel-content::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 10px;
+}
+
+#project-panel-content::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+/* =========================================================
+   Panel close button
+   ========================================================= */
+
 #project-panel-close {
   position: absolute;
-  top: 15px;
-  right: 20px;
+  inset-block-start: 15px;
+  inset-inline-end: 20px;
+
+  padding: 0;
 
   background: none;
   border: none;
-  color: #ff83c5;
-  font-size: 28px;
+
+  color: var(--color-accent);
+  font-size: var(--font-size-close);
+
   cursor: pointer;
+  transition: color var(--transition-fast);
 }
 
-#site-header {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 20;
-
-  width: 100%;
-  box-sizing: border-box;
-  padding: 24px 40px;
-
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-
-  font-family: "Share Tech Mono", monospace;
+#project-panel-close:hover {
+  color: var(--color-white);
 }
 
-#site-header h1 {
-  margin: 0;
-
-  color: #ff83c5;
-  font-size: 1.5rem;
-  font-weight: normal;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+#project-panel-close:focus-visible {
+  outline: 2px solid var(--color-accent-soft);
+  outline-offset: 4px;
 }
 
-#site-header a {
-  color: #ff83c5;
-  font-family: inherit;
-  font-size: 1.5rem;
-  font-weight: normal;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+/* =========================================================
+   README content
+   ========================================================= */
+
+.project-readme {
+  color: var(--color-text);
+}
+
+.project-readme a {
+  color: var(--color-accent);
   text-decoration: none;
-
-  transition: color 0.2s ease;
+  transition: color var(--transition-fast);
 }
 
-#site-header a:hover {
-  color: #ffffff;
+.project-readme a:hover {
+  color: var(--color-white);
+  text-decoration: underline;
 }
 
-/* Mobile layout */
+/* =========================================================
+   CV content
+   ========================================================= */
+
+.cv-content a {
+  color: var(--color-cv-link);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+.cv-content a:hover {
+  color: var(--color-white);
+  text-decoration: underline;
+}
+
+/* =========================================================
+   Mobile layout
+   ========================================================= */
+
 @media (max-width: 600px) {
-  #site-header {
-    padding: 16px 20px;
-  }
+  :root {
+    --font-size-heading: 1.1rem;
+    --font-size-panel-title: 1.1rem;
 
-  #site-header h1 {
-    font-size: 1.1rem;
-  }
-
-  #site-header a {
-    font-size: 1.1rem;
+    --header-padding-block: 16px;
+    --header-padding-inline: 20px;
   }
 
   #project-panel-title {
-    top: 76px;
-    left: 20px;
-    width: calc(100vw - 40px);
+    inset-block-start: 76px;
+    inset-inline-start: 20px;
+
+    width: calc(100% - 40px);
     padding: 0;
-    font-size: 1.1rem;
+
     transform: none;
   }
 
   #project-panel {
-    top: 108px;
-    left: 20px;
-    width: calc(100vw - 40px);
+    inset-block-start: 108px;
+    inset-inline-start: 20px;
+
+    width: calc(100% - 40px);
     height: calc(100dvh - 128px);
     max-height: none;
+
     padding: 45px 20px 20px;
+
     transform: none;
   }
 }
 
-/* Fallback for browsers that currently (15/12/20026) do not support corner-shape. */
+/* =========================================================
+   Browser compatibility
+   ========================================================= */
+
+/* Fallback for browsers that do not support corner-shape. */
 @supports not (corner-shape: bevel) {
-  #project-panel::before,
-  #project-panel::after {
+  #project-panel {
     clip-path: polygon(
       0 0,
       calc(100% - 30px) 0,
@@ -269,16 +413,24 @@ body::after {
       0 calc(100% - 30px)
     );
   }
+
+  #project-panel::before,
+  #project-panel::after {
+    clip-path: inherit;
+  }
 }
 
-/* CV styling. */
-.cv-content a {
-  color: #8affb4;
-  text-decoration: none;
-  transition: color 0.2s ease;
-}
+/* =========================================================
+   Accessibility
+   ========================================================= */
 
-.cv-content a:hover {
-  color: #ffffff;
-  text-decoration: underline;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }
