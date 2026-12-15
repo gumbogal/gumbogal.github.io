@@ -1,9 +1,9 @@
 export const config = {
   theme: {
-    background: 0x100914, // Main page background colour.
-    accent: 0xe92584, // Primary accent colour for interactive elements.
-    highlight: 0xff83c5, // Highlight colour for headings and UI details.
-    text: 0xf2c9df, // Main text colour.
+    background: 0x100914, // Main page background color.
+    accent: 0xe92584, // Primary accent color for interactive elements.
+    highlight: 0xff83c5, // Highlight color for headings and UI details.
+    text: 0xf2c9df, // Main text color.
   },
 
   // Small decorative bubbles behind the larger project bubbles.
@@ -48,8 +48,8 @@ export const config = {
       outlineOpacity: 0.12, // Opacity of the outline material for the background bubbles.
     },
     colors: {
-      fill: 0x291329, // Dark plum fill colour for background bubbles.
-      outline: 0xb84b85, // Muted rose outline colour for background bubbles.
+      fill: 0x291329, // Dark plum fill color for background bubbles.
+      outline: 0xb84b85, // Muted rose outline color for background bubbles.
     },
   },
 
@@ -77,7 +77,7 @@ export const config = {
       wavePhaseOffset: 1.2, // Gives bubbles different ripple timing.
     },
 
-    // Colours randomly assigned to project bubbles.
+    // Colors randomly assigned to project bubbles.
     colors: [
       0xff83c5, // Bubblegum pink.
       0xe86aa8, // Rose pink.
