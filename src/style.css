@@ -301,20 +301,28 @@ body::after {
    ========================================================= */
 
 #project-panel-close {
-  position: absolute;
-  inset-block-start: 15px;
-  inset-inline-end: 20px;
+  position: fixed;
+  inset-block-start: calc(50% - 39.5vh - 50px);
+  inset-inline-start: calc(50% + 350px - 40px);
+  z-index: 21;
 
   padding: 0;
-
   background: none;
   border: none;
 
   color: var(--color-accent);
+  font-family: var(--font-primary);
   font-size: var(--font-size-close);
+  line-height: 1;
 
   cursor: pointer;
-  transition: color var(--transition-fast);
+  opacity: 0;
+  visibility: hidden;
+
+  transition:
+    opacity var(--transition-standard),
+    visibility var(--transition-standard),
+    color var(--transition-fast);
 }
 
 #project-panel-close:hover {
@@ -324,6 +332,11 @@ body::after {
 #project-panel-close:focus-visible {
   outline: 2px solid var(--color-accent-soft);
   outline-offset: 4px;
+}
+
+#project-panel-close.active {
+  opacity: 1;
+  visibility: visible;
 }
 
 /* =========================================================
@@ -394,6 +407,12 @@ body::after {
     padding: 45px 20px 20px;
 
     transform: none;
+  }
+
+  #project-panel-close {
+    inset-block-start: 70px;
+    inset-inline-start: auto;
+    inset-inline-end: 20px;
   }
 }
 

@@ -90,6 +90,7 @@ function openCvPanel(): void {
 
   projectPanelTitle.textContent = "Curriculum Vitae";
   projectPanelTitle.classList.add("active");
+  projectPanelClose.classList.add("active");
 
   const cvContainer = document.createElement("div");
   cvContainer.classList.add("project-readme", "cv-content");
@@ -143,6 +144,8 @@ function openProjectPanel(project: Project): void {
 
   projectPanel.classList.add("active");
   projectPanel.setAttribute("aria-hidden", "false");
+
+  projectPanelClose.classList.add("active");
 }
 
 // Show the CV panel.
@@ -158,6 +161,7 @@ function closeProjectPanel(): void {
 
   projectPanelTitle.classList.remove("active");
   projectPanelTitle.setAttribute("aria-hidden", "true");
+  projectPanelClose.classList.remove("active");
 }
 
 // Close the panel when its close button is clicked.
