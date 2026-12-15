@@ -226,3 +226,37 @@ body::after {
 #site-header a:hover {
   color: #ffffff;
 }
+
+/* Mobile layout */
+@media (max-width: 600px) {
+  #site-header {
+    padding: 16px 20px;
+  }
+
+  #site-header h1 {
+    font-size: 1.1rem;
+  }
+
+  #site-header a {
+    font-size: 0.85rem;
+  }
+
+  #project-panel-title {
+    top: 76px;
+    left: 20px;
+    width: calc(100vw - 40px);
+    padding: 0;
+    font-size: 1.1rem;
+    transform: none;
+  }
+
+  #project-panel {
+    top: 108px;
+    left: 20px;
+    width: calc(100vw - 40px);
+    height: calc(100dvh - 128px);
+    max-height: none;
+    padding: 45px 20px 20px;
+    transform: none;
+  }
+}
