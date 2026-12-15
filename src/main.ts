@@ -12,6 +12,13 @@ import type { Project } from "./Projects/Project";
 import { marked } from "marked";
 import DOMPurify from "dompurify";
 
+// Choose favicon based on local or remote version of site. For dev purposes.
+const favicon = document.querySelector<HTMLLinkElement>("#favicon");
+
+if (favicon && import.meta.env.DEV) {
+  favicon.href = `${import.meta.env.BASE_URL}favicon-dev.svg`;
+}
+
 // Project detail panel elements.
 const projectPanel = document.querySelector<HTMLDivElement>("#project-panel")!;
 
