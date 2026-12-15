@@ -208,8 +208,11 @@ body::after {
 
 #site-header a {
   color: #ff83c5;
-  font-size: 1rem;
+  font-family: inherit;
+  font-size: 1.5rem;
+  font-weight: normal;
   letter-spacing: 0.08em;
+  text-transform: uppercase;
   text-decoration: none;
 
   transition: color 0.2s ease;
@@ -230,7 +233,7 @@ body::after {
   }
 
   #site-header a {
-    font-size: 0.85rem;
+    font-size: 1.1rem;
   }
 
   #project-panel-title {
